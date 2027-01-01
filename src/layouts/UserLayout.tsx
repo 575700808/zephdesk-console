@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Layout, Menu, Button, Space, Dropdown, Avatar, message, Grid, Drawer } from "antd";
-import { DesktopOutlined, BookOutlined, UserOutlined, LogoutOutlined, MenuUnfoldOutlined, SunOutlined, MoonOutlined } from "@ant-design/icons";
+import { DesktopOutlined, BookOutlined, UserOutlined, LogoutOutlined, MenuUnfoldOutlined, SunOutlined, MoonOutlined, GlobalOutlined, AppstoreOutlined } from "@ant-design/icons";
 import { Outlet, useLocation, useNavigate } from "@umijs/max";
 import { api, clearToken, getToken } from "@/services/api";
 import { useThemeMode } from "@/theme";
@@ -9,7 +9,7 @@ import { useI18n } from "@/i18n";
 const { Header, Sider, Content } = Layout;
 
 export default function UserLayout() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const [branding, setBranding] = React.useState<any>(null);
   const [me, setMe] = React.useState<any>(null);
   React.useEffect(() => {
@@ -55,8 +55,28 @@ export default function UserLayout() {
         <div style={{ flex: 1 }} />
         <Space size={12}>
           {me?.is_admin && (
-            <Button type="link" onClick={() => navigate("/admin/welcome")}>{t("user.console")}</Button>
+            <Button
+              type="primary"
+              icon={<AppstoreOutlined />}
+              onClick={() => navigate("/admin/welcome")}
+              style={{ borderRadius: 8, fontWeight: 600, boxShadow: "0 2px 8px rgba(22,119,255,0.35)" }}
+            >
+              {t("user.console")}
+            </Button>
           )}
+          <Dropdown
+            menu={{
+              selectable: true,
+              selectedKeys: [locale],
+              items: [
+                { key: "zh-CN", label: "简体中文" },
+                { key: "en-US", label: "English" },
+              ],
+              onClick: ({ key }) => setLocale(key as any),
+            }}
+          >
+            <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={<GlobalOutlined />} />
+          </Dropdown>
           <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={dark ? <SunOutlined /> : <MoonOutlined />} onClick={() => setMode(dark ? "light" : "dark")} />
           <Avatar size={28} icon={<UserOutlined />} />
           <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={<LogoutOutlined />} onClick={onLogout}>{t("user.logout")}</Button>

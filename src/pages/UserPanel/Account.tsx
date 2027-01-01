@@ -74,8 +74,8 @@ export default function UserAccount() {
           <>
             <Descriptions column={2} size="small" style={{ marginBottom: 16 }}>
               <Descriptions.Item label={t("user.account.username")}>{info.username}</Descriptions.Item>
-              <Descriptions.Item label={t("user.account.role")}>{info.role_id ? `#${info.role_id}` : "-"}</Descriptions.Item>
-              <Descriptions.Item label={t("user.account.group")}>{info.group_id ? `#${info.group_id}` : "-"}</Descriptions.Item>
+              <Descriptions.Item label={t("user.account.role")}>{info.role_name || (info.role_id ? `#${info.role_id}` : "-")}</Descriptions.Item>
+              <Descriptions.Item label={t("user.account.group")}>{info.group_name || (info.group_id ? `#${info.group_id}` : "-")}</Descriptions.Item>
               <Descriptions.Item label={t("user.account.loginType")}>
                 {isSso ? <Tag color="purple">{t("user.account.oidc")}</Tag> : <Tag color="green">{t("user.account.local")}</Tag>}
               </Descriptions.Item>
