@@ -42,9 +42,9 @@ export default function Login() {
           if (res?.data?.username) {
             try { localStorage.setItem("rd-user", JSON.stringify({ ...res.data, is_admin: isAdmin })); } catch {}
           }
-          navigate(isAdmin ? "/admin/welcome" : "/user/devices");
+          navigate("/user/devices");
         })
-        .catch(() => navigate("/admin/welcome"));
+        .catch(() => navigate("/user/devices"));
       return;
     }
     // 查询是否有可用的第三方登录
@@ -61,9 +61,8 @@ export default function Login() {
       setToken(data.access_token);
       try { localStorage.setItem("rd-user", JSON.stringify(data.user || {})); } catch {}
       message.success(t("login.success"));
-      // 按角色分流：管理员 → /welcome（管理后台），普通用户 → /user/devices（用户面板）
-      const isAdmin = data.user?.is_admin === true;
-      navigate(isAdmin ? "/admin/welcome" : "/user/devices");
+      // 统一入口：所有用户先进用户面板（管理员从顶栏「控制台」进管理后台）
+      navigate("/user/devices");
     } catch (e: any) {
       const msg = e?.message || "";
       if (msg.includes("Need2FA")) {

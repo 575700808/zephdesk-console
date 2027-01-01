@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { useI18n } from "@/i18n";
 import { Card, Table, Tag, Button, Space, Typography, message } from "antd";
 import { DesktopOutlined, ReloadOutlined, LinkOutlined } from "@ant-design/icons";
 import { api } from "@/services/api";
@@ -9,6 +10,7 @@ const __B = (k: string) => (a: any, b: any) => (a[k] ? 1 : 0) - (b[k] ? 1 : 0);
 const { Title } = Typography;
 
 export default function UserDevices() {
+  const { t } = useI18n();
   const [data, setData] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -40,20 +42,20 @@ export default function UserDevices() {
 
   const columns = [
     { title: "ID", dataIndex: "id", sorter: __N("id"), width: 130 },
-    { title: "主机名", dataIndex: "hostname", sorter: __S("hostname") },
-    { title: "别名", dataIndex: "alias", sorter: __S("alias"), render: (v: string) => v || "-" },
-    { title: "系统", dataIndex: "os", sorter: __S("os"), render: (v: string) => v || "-" },
+    { title: t("user.devices.hostname"), dataIndex: "hostname", sorter: __S("hostname") },
+    { title: t("user.devices.alias"), dataIndex: "alias", sorter: __S("alias"), render: (v: string) => v || "-" },
+    { title: t("user.devices.os"), dataIndex: "os", sorter: __S("os"), render: (v: string) => v || "-" },
     {
-      title: "在线",
+      title: t("user.devices.online"),
       key: "online",
       render: (_: any, r: any) => (r.last_online_time && Date.now() / 1000 - r.last_online_time < 300
-        ? <Tag color="green">在线</Tag> : <Tag>离线</Tag>),
+        ? <Tag color="green">{t("user.devices.online")}</Tag> : <Tag>{t("user.devices.offline")}</Tag>),
     },
     {
-      title: "操作",
+      title: t("user.devices.action"),
       key: "action",
       render: (_: any, r: any) => (
-        <Button type="primary" size="small" icon={<LinkOutlined />} onClick={() => openWebClient(r)}>通过 Web 连接</Button>
+        <Button type="primary" size="small" icon={<LinkOutlined />} onClick={() => openWebClient(r)}>{t("user.devices.webconn")}</Button>
       ),
     },
   ];
@@ -61,8 +63,8 @@ export default function UserDevices() {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <Title level={4} style={{ margin: 0 }}><DesktopOutlined /> 我的设备（{total}）</Title>
-        <Button icon={<ReloadOutlined />} onClick={load}>刷新</Button>
+        <Title level={4} style={{ margin: 0 }}><DesktopOutlined /> {t("user.devices.title")}（{total}）</Title>
+        <Button icon={<ReloadOutlined />} onClick={load}>{t("user.devices.refresh")}</Button>
       </div>
       <Card bodyStyle={{ padding: 0 }}>
         <Table rowKey="id" columns={columns as any} dataSource={data} loading={loading} pagination={false} size="middle" />

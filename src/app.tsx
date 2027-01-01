@@ -30,6 +30,6 @@ export function onRouteChange({ location }: { location: { pathname: string; quer
     history.replace({ pathname: "/login" });
   }
   if (token && p === "/login" && !isOidcCallback) {
-    history.replace({ pathname: "/welcome" });
+    history.replace({ pathname: "/user/devices" });
   }
 }

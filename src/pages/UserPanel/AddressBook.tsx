@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { useI18n } from "@/i18n";
 import { Card, Table, Typography, Button, message } from "antd";
 import { BookOutlined, ReloadOutlined } from "@ant-design/icons";
 
@@ -8,6 +9,7 @@ const __B = (k: string) => (a: any, b: any) => (a[k] ? 1 : 0) - (b[k] ? 1 : 0);
 const { Title } = Typography;
 
 export default function UserAddressBook() {
+  const { t } = useI18n();
   const [data, setData] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -19,8 +21,8 @@ export default function UserAddressBook() {
         headers: { Authorization: `Bearer ${localStorage.getItem("rd-token") || ""}` },
       }).then(r => r.json());
       if (res.code === 0) { setData(res.data.list || []); setTotal(res.data.total || 0); }
-      else message.error(res.message || "加载失败");
-    } catch (e: any) { message.error(e.message || "加载失败"); }
+      else message.error(res.message || t("user.ab.loadFail"));
+    } catch (e: any) { message.error(e.message || t("user.ab.loadFail")); }
     finally { setLoading(false); }
   }, []);
 
@@ -29,16 +31,16 @@ export default function UserAddressBook() {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <Title level={4} style={{ margin: 0 }}><BookOutlined /> 我的地址簿（{total}）</Title>
-        <Button icon={<ReloadOutlined />} onClick={load}>刷新</Button>
+        <Title level={4} style={{ margin: 0 }}><BookOutlined /> {t("user.ab.title")}（{total}）</Title>
+        <Button icon={<ReloadOutlined />} onClick={load}>{t("user.ab.refresh")}</Button>
       </div>
       <Card bodyStyle={{ padding: 0 }}>
         <Table rowKey="row_id" dataSource={data} loading={loading} pagination={false} size="middle"
           columns={[
             { title: "ID", dataIndex: "id", sorter: __N("id"), width: 130 },
-            { title: "主机名", dataIndex: "hostname", sorter: __S("hostname") },
-            { title: "别名", dataIndex: "alias", sorter: __S("alias") },
-            { title: "用户名", dataIndex: "username", sorter: __S("username") },
+            { title: t("user.ab.hostname"), dataIndex: "hostname", sorter: __S("hostname") },
+            { title: t("user.ab.alias"), dataIndex: "alias", sorter: __S("alias") },
+            { title: t("user.ab.username"), dataIndex: "username", sorter: __S("username") },
           ] as any} />
       </Card>
     </div>

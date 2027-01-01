@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { useI18n } from "@/i18n";
 import { Card, Form, Input, Button, Typography, message, Descriptions, Tag, Space, Divider, Alert } from "antd";
 import { UserOutlined, LockOutlined, SafetyOutlined } from "@ant-design/icons";
 
 const { Title } = Typography;
 
 export default function UserAccount() {
+  const { t } = useI18n();
   const [info, setInfo] = useState<any>(null);
   const [perms, setPerms] = useState<any>(null);
   const [pwdForm] = Form.useForm();
@@ -40,10 +42,10 @@ export default function UserAccount() {
         body: JSON.stringify({ nickname: v.nickname || "", email: v.email || "" }),
       }).then(r => r.json());
       if (res.code === 0) {
-        message.success("资料已更新");
+        message.success(t("user.account.saved"));
         setInfo({ ...info, nickname: v.nickname, email: v.email });
-      } else message.error(res.message || "更新失败");
-    } catch (e: any) { message.error(e.message || "更新失败"); }
+      } else message.error(res.message || t("user.account.saveFail"));
+    } catch (e: any) { message.error(e.message || t("user.account.saveFail")); }
     finally { setSaving(false); }
   };
 
@@ -56,76 +58,76 @@ export default function UserAccount() {
         body: JSON.stringify({ old_password: v.old_password, new_password: v.new_password }),
       }).then(r => r.json());
       if (res.code === 0) {
-        message.success("密码修改成功");
+        message.success(t("user.account.pwdChanged"));
         pwdForm.resetFields();
-      } else message.error(res.message || "修改失败");
-    } catch (e: any) { message.error(e.message || "修改失败"); }
+      } else message.error(res.message || t("user.account.pwdFail"));
+    } catch (e: any) { message.error(e.message || t("user.account.pwdFail")); }
     finally { setSaving(false); }
   };
 
   return (
     <div>
-      <Title level={4}><UserOutlined /> 个人中心</Title>
+      <Title level={4}><UserOutlined /> {t("user.account.title")}</Title>
 
-      <Card title="我的资料" style={{ marginBottom: 16 }}>
+      <Card title={t("user.account.profile")} style={{ marginBottom: 16 }}>
         {info ? (
           <>
             <Descriptions column={2} size="small" style={{ marginBottom: 16 }}>
-              <Descriptions.Item label="用户名">{info.username}</Descriptions.Item>
-              <Descriptions.Item label="角色">{info.role_id ? `角色 #${info.role_id}` : "默认"}</Descriptions.Item>
-              <Descriptions.Item label="分组">{info.group_id ? `分组 #${info.group_id}` : "-"}</Descriptions.Item>
-              <Descriptions.Item label="登录方式">
-                {isSso ? <Tag color="purple">OIDC 单点登录</Tag> : <Tag color="green">本地账号</Tag>}
+              <Descriptions.Item label={t("user.account.username")}>{info.username}</Descriptions.Item>
+              <Descriptions.Item label={t("user.account.role")}>{info.role_id ? `#${info.role_id}` : "-"}</Descriptions.Item>
+              <Descriptions.Item label={t("user.account.group")}>{info.group_id ? `#${info.group_id}` : "-"}</Descriptions.Item>
+              <Descriptions.Item label={t("user.account.loginType")}>
+                {isSso ? <Tag color="purple">{t("user.account.oidc")}</Tag> : <Tag color="green">{t("user.account.local")}</Tag>}
               </Descriptions.Item>
             </Descriptions>
             <Form form={profileForm} layout="vertical" onFinish={onProfile} style={{ maxWidth: 420 }}>
-              <Form.Item label="昵称" name="nickname" rules={[{ max: 64, message: "最长 64 字符" }]}>
-                <Input placeholder="显示昵称" />
+              <Form.Item label={t("user.account.nickname")} name="nickname" rules={[{ max: 64, message: "Max 64" }]}>
+                <Input />
               </Form.Item>
-              <Form.Item label="邮箱" name="email" rules={[{ max: 128, message: "最长 128 字符" }]}>
+              <Form.Item label={t("user.account.email")} name="email" rules={[{ max: 128, message: "Max 128" }]}>
                 <Input placeholder="name@example.com" />
               </Form.Item>
-              <Button type="primary" htmlType="submit" loading={saving}>保存资料</Button>
+              <Button type="primary" htmlType="submit" loading={saving}>{t("user.account.save")}</Button>
             </Form>
           </>
         ) : <span>加载中…</span>}
       </Card>
 
-      <Card title={<Space><LockOutlined /> 修改密码</Space>} style={{ marginBottom: 16 }}>
+      <Card title={<Space><LockOutlined /> {t("user.account.pwdTitle")}</Space>} style={{ marginBottom: 16 }}>
         {isSso ? (
-          <Alert type="info" showIcon message="OIDC 单点登录账号" description="密码由身份提供方（IdP）管理，请在 IdP 侧修改。" />
+          <Alert type="info" showIcon message={t("user.account.oidcPwdTitle")} description={t("user.account.oidcPwdDesc")} />
         ) : (
           <Form form={pwdForm} layout="vertical" onFinish={onChangePwd} style={{ maxWidth: 420 }}>
-            <Form.Item label="当前密码" name="old_password" rules={[{ required: true, message: "请输入当前密码" }]}>
-              <Input.Password placeholder="当前密码" />
+            <Form.Item label={t("user.account.curPwd")} name="old_password" rules={[{ required: true, message: t("user.account.pwdRequired") }]}>
+              <Input.Password />
             </Form.Item>
-            <Form.Item label="新密码" name="new_password" rules={[{ required: true, min: 6, message: "至少 6 位" }]}>
-              <Input.Password placeholder="新密码" />
+            <Form.Item label={t("user.account.newPwd")} name="new_password" rules={[{ required: true, min: 6, message: t("user.account.pwdMin") }]}>
+              <Input.Password />
             </Form.Item>
             <Form.Item label="确认新密码" dependencies={["new_password"]} rules={[
               ({ getFieldValue }) => ({
                 validator: (_, v) => v && v !== getFieldValue("new_password")
-                  ? Promise.reject(new Error("两次输入不一致"))
+                  ? Promise.reject(new Error(t("user.account.pwdMismatch")))
                   : Promise.resolve(),
               }),
             ]}>
-              <Input.Password placeholder="再输一遍新密码" />
+              <Input.Password />
             </Form.Item>
-            <Button type="primary" htmlType="submit" loading={saving}>修改密码</Button>
+            <Button type="primary" htmlType="submit" loading={saving}>{t("user.account.pwdTitle")}</Button>
           </Form>
         )}
       </Card>
 
-      <Card title={<Space><SafetyOutlined /> 两步验证（2FA）</Space>}>
+      <Card title={<Space><SafetyOutlined /> {t("user.account.2fa")}</Space>}>
         {twofa?.enabled ? (
           <Space direction="vertical">
-            <Tag color="green">已启用</Tag>
-            <span style={{ color: "#888" }}>登录时需要输入动态验证码</span>
+            <Tag color="green">{t("user.account.2faOn")}</Tag>
+            <span style={{ color: "#888" }}>{t("user.account.2faOnDesc")}</span>
           </Space>
         ) : (
           <Space direction="vertical">
-            <Tag color="orange">未启用</Tag>
-            <span style={{ color: "#888" }}>建议启用，提升账号安全性（设置入口：安全设置向导）</span>
+            <Tag color="orange">{t("user.account.2faOff")}</Tag>
+            <span style={{ color: "#888" }}>{t("user.account.2faOffDesc")}</span>
           </Space>
         )}
       </Card>

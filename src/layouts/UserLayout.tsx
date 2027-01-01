@@ -32,9 +32,9 @@ export default function UserLayout() {
   const isMobile = !screens.md;
 
   const menuItems = [
-    { key: "/user/devices", icon: <DesktopOutlined />, label: "我的设备" },
-    { key: "/user/address-books", icon: <BookOutlined />, label: "我的地址簿" },
-    { key: "/user/account", icon: <UserOutlined />, label: "账号设置" },
+    { key: "/user/devices", icon: <DesktopOutlined />, label: t("user.menu.devices") },
+    { key: "/user/address-books", icon: <BookOutlined />, label: t("user.menu.ab") },
+    { key: "/user/account", icon: <UserOutlined />, label: t("user.menu.account") },
   ];
 
   const onLogout = async () => {
@@ -55,11 +55,11 @@ export default function UserLayout() {
         <div style={{ flex: 1 }} />
         <Space size={12}>
           {me?.is_admin && (
-            <Button type="link" onClick={() => navigate("/admin/welcome")}>返回控制台</Button>
+            <Button type="link" onClick={() => navigate("/admin/welcome")}>{t("user.console")}</Button>
           )}
           <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={dark ? <SunOutlined /> : <MoonOutlined />} onClick={() => setMode(dark ? "light" : "dark")} />
           <Avatar size={28} icon={<UserOutlined />} />
-          <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={<LogoutOutlined />} onClick={onLogout}>退出</Button>
+          <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={<LogoutOutlined />} onClick={onLogout}>{t("user.logout")}</Button>
         </Space>
       </Header>
       <Layout>
