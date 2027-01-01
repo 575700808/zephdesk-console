@@ -34,7 +34,17 @@ export default function Login() {
     if (ot) {
       setToken(ot);
       window.history.replaceState({}, "", window.location.pathname);
-      navigate("/admin/welcome");
+      // OIDC 回调拿不到用户身份：先查 current 再按 is_admin 分流（普通用户进用户面板）
+      fetch("/api/user/current", { headers: { Authorization: `Bearer ${ot}` } })
+        .then(r => r.json())
+        .then(res => {
+          const isAdmin = res?.data?.is_admin === true;
+          if (res?.data?.username) {
+            try { localStorage.setItem("rd-user", JSON.stringify({ ...res.data, is_admin: isAdmin })); } catch {}
+          }
+          navigate(isAdmin ? "/admin/welcome" : "/user/devices");
+        })
+        .catch(() => navigate("/admin/welcome"));
       return;
     }
     // 查询是否有可用的第三方登录
