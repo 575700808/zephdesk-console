@@ -211,6 +211,16 @@ export default function LogsPage() {
         return r.from_owner || fi?.name || "-";
       },
     },
+    {
+      title: "方向", width: 110,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        if (!fi || fi.typ < 0) return "-";
+        return fi.typ === 0
+          ? <Tooltip title={`发送到 ${fi.peer_id}`}><Tag color="blue">发送 →</Tag></Tooltip>
+          : <Tooltip title={`从 ${fi.peer_id} 接收`}><Tag color="cyan">← 接收</Tag></Tooltip>;
+      },
+    },
     { title: "创建时间", dataIndex: "created_at", sorter: __S("created_at"), width: 150, render: fmtTime },
     { title: "操作", width: 70, render: (_: any, r: any) => <Button size="small" onClick={() => setDetail(r)}>详情</Button> },
   ];
@@ -266,7 +276,7 @@ export default function LogsPage() {
           { key: "d-user", label: "用户", children: fi.name || detail.from_owner || "-" },
           { key: "d-ip", label: "IP", children: fi.ip || "-" },
           { key: "d-peer", label: "被控设备", children: fi.peer_id || "-" },
-          { key: "d-dir", label: "类型", children: fi.typ === 0 ? `到远程: ${fi.peer_id}` : fi.typ === 1 ? `从远程: ${fi.peer_id}` : (detail.is_file ? "文件" : "文件夹") },
+          { key: "d-dir", label: "方向", children: fi.typ === 0 ? `发送（主控 → ${fi.peer_id} 被控）` : fi.typ === 1 ? `接收（${fi.peer_id} 被控 → 主控）` : (detail.is_file ? "文件" : "文件夹") },
           { key: "d-num", label: "数量", children: String(fi.num) },
           { key: "d-files", label: "文件信息", children: fi.names.length ? fi.names.map((n, i) => `${n} (${fmtSize(fi.fileSizes[i] || 0)})`).join("\n") : `共 ${fi.num} 个 · ${fmtSize(fi.totalSize)}` },
           { key: "d-path", label: "路径", children: fi.path || "-" },
@@ -275,10 +285,13 @@ export default function LogsPage() {
         );
       }
     }
-    // 原始字段（去重 info 本体）
+    // 原始字段（去重 info 本体；空值隐藏——审计详情只展示有内容的字段）
     for (const [k, v] of Object.entries(detail)) {
       if (k === "id" || k === "info") continue;
-      items.push({ key: k, label: FIELD_LABELS[k] || k, children: typeof v === "object" ? JSON.stringify(v) : String(v ?? "-") });
+      const s = typeof v === "object" ? JSON.stringify(v) : String(v ?? "");
+      if (!s || s === "null" || s === "false" && k === "is_file") continue;
+      if (k === "is_file") { items.push({ key: k, label: FIELD_LABELS[k] || k, children: "文件" }); continue; }
+      items.push({ key: k, label: FIELD_LABELS[k] || k, children: s || "-" });
     }
     return items;
   })() : [];
