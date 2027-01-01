@@ -36,6 +36,30 @@ const fmtDuration = (sec: number) => {
   return m > 0 ? `${m}分${s.toString().padStart(2, "0")}秒` : `${s}秒`;
 };
 
+// 文件事件 info 解析：{"files":[["名",大小]],"ip":"x","name":"Admin","num":1}
+const parseFileInfo = (info?: string) => {
+  if (!info) return null;
+  try {
+    const j = JSON.parse(info);
+    const files = (j.files || []) as [string, number][];
+    return {
+      names: files.map((f) => f[0] || "").filter(Boolean),
+      totalSize: files.reduce((s: number, f) => s + (f[1] || 0), 0),
+      num: (j.num ?? files.length) as number,
+      ip: (j.ip || "") as string,
+      name: (j.name || "") as string,
+    };
+  } catch { return null; }
+};
+
+const fmtSize = (b: number) => {
+  if (!b || b <= 0) return "-";
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0, v = b;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${u[i]}`;
+};
+
 // 设备显示：别名优先，ID 收 tooltip
 const PeerCell = ({ id, alias, hostname, owner }: { id?: string; alias?: string; hostname?: string; owner?: string }) => {
   const name = alias || hostname || id || "-";
@@ -67,7 +91,12 @@ const RiskCell = ({ level, reason }: { level?: number; reason?: string }) =>
 
 export default function LogsPage() {
   const location = useLocation();
-  const [tab, setTab] = useState<string>(location.hash.replace("#", "") || "conn");
+  const TAB_KEYS = ["conn", "file", "alarm", "console", "login"];
+  const tabFromPath = () => {
+    const seg = (location.pathname.split("/").filter(Boolean).pop() || "").toLowerCase();
+    return TAB_KEYS.includes(seg) ? seg : "conn";
+  };
+  const [tab, setTab] = useState<string>(tabFromPath());
   const [list, setList] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -97,7 +126,7 @@ export default function LogsPage() {
     finally { setLoading(false); }
   }, [tab, riskFilter, kw]);
 
-  useEffect(() => { setTab(location.hash.replace("#", "") || "conn"); }, [location.pathname]);
+  useEffect(() => { setTab(tabFromPath()); }, [location.pathname]);
   useEffect(() => { load(tab); }, [tab, load]);
 
   const openAck = async (r: any) => {
@@ -153,14 +182,53 @@ export default function LogsPage() {
 
   const fileColumns: any[] = [
     { title: "ID", dataIndex: "id", sorter: __N("id"), width: 64 },
-    { title: "操作设备", width: 220, render: (_: any, r: any) => (
-      <Space size={4}>
-        <PeerCell id={r.from_peer} alias={r.from_alias} hostname={r.from_hostname} owner={r.from_owner} />
-        <Tag color={r.is_file ? "purple" : "gold"} style={{ marginLeft: 4 }}>{r.is_file ? "文件" : "文件夹"}</Tag>
-      </Space>
-    ) },
-    { title: "主控用户", dataIndex: "from_owner", width: 100 },
-    { title: "内容", dataIndex: "info", ellipsis: true },
+    {
+      title: "操作人", width: 120,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        return r.from_owner || fi?.name || "-";
+      },
+    },
+    {
+      title: "操作设备", width: 200,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        if (r.from_peer) return <PeerCell id={r.from_peer} alias={r.from_alias} hostname={r.from_hostname} owner={r.from_owner} />;
+        return <Tooltip title={`来源 IP: ${fi?.ip || "-"}`}><span style={{ color: "#999" }}>{fi?.ip || "-"}</span></Tooltip>;
+      },
+    },
+    {
+      title: "文件", ellipsis: true,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        if (!fi) return r.info || "-";
+        const label = fi.names.length ? fi.names.join(", ") : `（未记录名称 ×${fi.num}）`;
+        return (
+          <Space size={6}>
+            <span>{label}</span>
+            {fi.num > 1 && <Tag color="blue">×{fi.num}</Tag>}
+          </Space>
+        );
+      },
+    },
+    {
+      title: "大小", width: 100,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        return fmtSize(fi?.totalSize || 0);
+      },
+    },
+    {
+      title: "类型", width: 80,
+      render: (_: any, r: any) => <Tag color={r.is_file ? "purple" : "gold"}>{r.is_file ? "文件" : "文件夹"}</Tag>,
+    },
+    {
+      title: "来源 IP", width: 120,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        return fi?.ip || r.ip || "-";
+      },
+    },
     { title: "时间", dataIndex: "created_at", sorter: __S("created_at"), width: 150, render: fmtTime },
     { title: "操作", width: 80, render: (_: any, r: any) => <Button size="small" onClick={() => setDetail(r)}>详情</Button> },
   ];
