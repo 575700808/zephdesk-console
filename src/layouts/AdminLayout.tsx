@@ -33,6 +33,7 @@ export default function AdminLayout() {
   const { mode: themeMode, resolved, setMode: setThemeMode } = useThemeMode();
   const { locale, setLocale, t } = useI18n();
   const [branding, setBranding] = React.useState<any>(null);
+  const [me, setMe] = useState<any>(null);
 useEffect(() => {
     fetch("/api/user/current", { headers: { Authorization: `Bearer ${localStorage.getItem("rd-token") || ""}` } })
       .then((r) => r.json())
@@ -48,7 +49,6 @@ useEffect(() => {
   React.useEffect(() => {
     if (!localStorage.getItem("rd-token")) navigate("/login", { replace: true });
   }, []);
-  const [me, setMe] = useState<any>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const screens = Grid.useBreakpoint();
