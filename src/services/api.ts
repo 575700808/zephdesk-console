@@ -109,6 +109,9 @@ export const api = {
   tagCreate: (b: any) => request("/api/admin/tag/create", { method: "POST", body: b }),
   tagUpdate: (b: any) => request("/api/admin/tag/update", { method: "POST", body: b }),
   tagDelete: (id: number) => request("/api/admin/tag/delete", { method: "POST", body: { id } }),
+  tagCreate: (b: any) => request("/api/admin/tag/create", { method: "POST", body: b }),
+  tagUpdate: (b: any) => request("/api/admin/tag/update", { method: "POST", body: b }),
+  tagDelete: (id: number) => request("/api/admin/tag/delete", { method: "POST", body: { id } }),
 
   // ---- 地址簿 ----
   addressBooks: (p: any = {}) => request(`/api/admin/address_book/list?${qs(p)}`),
@@ -154,6 +157,11 @@ export const api = {
   securityCurrent: () => request("/api/admin/security/current"),
   securitySave: (content: string) => request("/api/admin/security/save", { method: "POST", body: { content } }),
   twofaStatus: () => request("/api/admin/2fa/status"),
+  auditAlertAck: (audit_conn_id: number, action: string, note: string) =>
+    request("/api/admin/audit_alert/ack", { method: "POST", body: { audit_conn_id, action, note } }),
+  auditAlertActions: (audit_conn_id: number) => request(`/api/admin/audit_alert/actions?audit_conn_id=${audit_conn_id}`),
+  userUpdateProfile: (nickname: string, email: string) =>
+    request("/api/user/profile", { method: "POST", body: { nickname, email } }),
   twofaSetup: () => request("/api/admin/2fa/setup", { method: "POST", body: {} }),
   twofaEnable: (code: string) => request("/api/admin/2fa/enable", { method: "POST", body: { code } }),
   twofaDisable: (code: string) => request("/api/admin/2fa/disable", { method: "POST", body: { code } }),

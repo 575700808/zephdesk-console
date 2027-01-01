@@ -33,7 +33,13 @@ export default function AdminLayout() {
   const { mode: themeMode, resolved, setMode: setThemeMode } = useThemeMode();
   const { locale, setLocale, t } = useI18n();
   const [branding, setBranding] = React.useState<any>(null);
-  React.useEffect(() => {
+useEffect(() => {
+    fetch("/api/user/current", { headers: { Authorization: `Bearer ${localStorage.getItem("rd-token") || ""}` } })
+      .then((r) => r.json())
+      .then((res) => { if (res.code === 0) setMe(res.data); })
+      .catch(() => {});
+  }, []);
+    React.useEffect(() => {
     fetch("/api/branding").then(r => r.json()).then(j => { if (j && j.code === 0 && j.data) setBranding(j.data); }).catch(() => {});
   }, []);
   const navigate = useNavigate();
@@ -42,6 +48,7 @@ export default function AdminLayout() {
   React.useEffect(() => {
     if (!localStorage.getItem("rd-token")) navigate("/login", { replace: true });
   }, []);
+  const [me, setMe] = useState<any>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const screens = Grid.useBreakpoint();
@@ -161,11 +168,16 @@ export default function AdminLayout() {
           <Dropdown
             menu={{
               items: [
-                { key: "admin", icon: <UserOutlined />, label: "admin" },
+                { key: "profile", icon: <UserOutlined />, label: me?.username || "admin" },
                 { type: "divider" },
+                { key: "profile-center", icon: <UserOutlined />, label: "个人中心" },
                 { key: "logout", icon: <LogoutOutlined />, label: t("common.logout") },
               ],
               onClick: async ({ key }) => {
+                if (key === "profile" || key === "profile-center") {
+                  navigate("/user/account");
+                  return;
+                }
                 if (key === "logout") {
                   try { await api.logout(); } catch {}
                   clearToken();
@@ -177,7 +189,7 @@ export default function AdminLayout() {
           >
             <Space style={{ cursor: "pointer", color: dark ? "#fff" : "#141414" }}>
               <Avatar size="small" style={{ background: "#1677ff" }} icon={<UserOutlined />} />
-              <span>admin</span>
+              <span>{me?.username || "admin"}</span>
             </Space>
           </Dropdown>
         </Space>
