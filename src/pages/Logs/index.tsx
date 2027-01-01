@@ -36,7 +36,8 @@ const fmtDuration = (sec: number) => {
   return m > 0 ? `${m}分${s.toString().padStart(2, "0")}秒` : `${s}秒`;
 };
 
-// 文件事件 info 解析：{"files":[["名",大小]],"ip":"x","name":"Admin","num":1}
+// 文件事件 info 解析（含 API merge 进来的顶层字段）
+// {"files":[["名",大小]],"ip":"x","name":"Admin","num":1,"peer_id":"被控","id":"主控","type":0,"path":"...","uuid":"..."}
 const parseFileInfo = (info?: string) => {
   if (!info) return null;
   try {
@@ -44,10 +45,17 @@ const parseFileInfo = (info?: string) => {
     const files = (j.files || []) as [string, number][];
     return {
       names: files.map((f) => f[0] || "").filter(Boolean),
+      fileSizes: files.map((f) => f[1] || 0),
       totalSize: files.reduce((s: number, f) => s + (f[1] || 0), 0),
       num: (j.num ?? files.length) as number,
       ip: (j.ip || "") as string,
       name: (j.name || "") as string,
+      peer_id: (j.peer_id || "") as string,
+      my_id: (j.id || "") as string,
+      typ: (j.type ?? -1) as number,
+      path: (j.path || "") as string,
+      uuid: (j.uuid || "") as string,
+      conn_id: (j.conn_id ?? 0) as number,
     };
   } catch { return null; }
 };
@@ -183,54 +191,93 @@ export default function LogsPage() {
   const fileColumns: any[] = [
     { title: "ID", dataIndex: "id", sorter: __N("id"), width: 64 },
     {
-      title: "操作人", width: 120,
+      // 被控设备（文件传输的对端）
+      title: "设备", width: 120,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        return fi?.peer_id || "-";
+      },
+    },
+    {
+      // 主控设备（发起文件会话的客户端）
+      title: "来源设备", width: 120,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        return r.from_peer || fi?.my_id || "-";
+      },
+    },
+    {
+      title: "来源名称", width: 140, ellipsis: true,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
         return r.from_owner || fi?.name || "-";
       },
     },
     {
-      title: "操作设备", width: 200,
+      title: "IP", width: 120,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
-        if (r.from_peer) return <PeerCell id={r.from_peer} alias={r.from_alias} hostname={r.from_hostname} owner={r.from_owner} />;
-        return <Tooltip title={`来源 IP: ${fi?.ip || "-"}`}><span style={{ color: "#999" }}>{fi?.ip || "-"}</span></Tooltip>;
+        return fi?.ip || "-";
       },
     },
     {
-      title: "文件", ellipsis: true,
+      // 方向：type 0=RemoteSend（主控→被控）1=RemoteReceive（被控→主控）
+      title: "类型", width: 150,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        if (!fi || fi.typ < 0) return r.is_file ? "文件" : "文件夹";
+        return fi.typ === 0
+          ? <Tag color="blue">到远程: {fi.peer_id || "-"}</Tag>
+          : <Tag color="cyan">从远程: {fi.peer_id || "-"}</Tag>;
+      },
+    },
+    {
+      title: "数量", width: 70,
+      render: (_: any, r: any) => {
+        const fi = parseFileInfo(r.info);
+        return fi?.num ?? "-";
+      },
+    },
+    {
+      // 文件信息：多文件时名+大小逐行
+      title: "文件信息", ellipsis: true,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
         if (!fi) return r.info || "-";
-        const label = fi.names.length ? fi.names.join(", ") : `（未记录名称 ×${fi.num}）`;
-        return (
-          <Space size={6}>
-            <span>{label}</span>
-            {fi.num > 1 && <Tag color="blue">×{fi.num}</Tag>}
-          </Space>
-        );
+        if (fi.names.length) {
+          return (
+            <div>
+              {fi.names.map((n, i) => (
+                <div key={i} style={{ display: "flex", gap: 8 }}>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis" }} title={n}>{n}</span>
+                  <span style={{ color: "#999", flexShrink: 0 }}>{fmtSize(fi.fileSizes[i] || 0)}</span>
+                </div>
+              ))}
+              {fi.num > fi.names.length && <span style={{ color: "#999" }}>…共 {fi.num} 个</span>}
+            </div>
+          );
+        }
+        return `${fi.num} 个文件 · ${fmtSize(fi.totalSize)}`;
       },
     },
     {
-      title: "大小", width: 100,
+      title: "路径", width: 200, ellipsis: true,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
-        return fmtSize(fi?.totalSize || 0);
+        return fi?.path ? <Tooltip title={fi.path}><span>{fi.path}</span></Tooltip> : "-";
       },
     },
     {
-      title: "类型", width: 80,
-      render: (_: any, r: any) => <Tag color={r.is_file ? "purple" : "gold"}>{r.is_file ? "文件" : "文件夹"}</Tag>,
-    },
-    {
-      title: "来源 IP", width: 120,
+      title: "uuid", width: 120,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
-        return fi?.ip || r.ip || "-";
+        if (!fi?.uuid) return "-";
+        const short = fi.uuid.length > 12 ? `${fi.uuid.slice(0, 8)}…` : fi.uuid;
+        return <Tooltip title={fi.uuid}><span style={{ fontFamily: "monospace", fontSize: 12 }}>{short}</span></Tooltip>;
       },
     },
-    { title: "时间", dataIndex: "created_at", sorter: __S("created_at"), width: 150, render: fmtTime },
-    { title: "操作", width: 80, render: (_: any, r: any) => <Button size="small" onClick={() => setDetail(r)}>详情</Button> },
+    { title: "创建时间", dataIndex: "created_at", sorter: __S("created_at"), width: 150, render: fmtTime },
+    { title: "操作", width: 70, render: (_: any, r: any) => <Button size="small" onClick={() => setDetail(r)}>详情</Button> },
   ];
 
   const consoleColumns: any[] = [
