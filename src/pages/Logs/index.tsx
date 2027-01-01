@@ -191,7 +191,6 @@ export default function LogsPage() {
   const fileColumns: any[] = [
     { title: "ID", dataIndex: "id", sorter: __N("id"), width: 64 },
     {
-      // 被控设备（文件传输的对端）
       title: "设备", width: 120,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
@@ -199,7 +198,6 @@ export default function LogsPage() {
       },
     },
     {
-      // 主控设备（发起文件会话的客户端）
       title: "来源设备", width: 120,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
@@ -207,78 +205,16 @@ export default function LogsPage() {
       },
     },
     {
-      title: "来源名称", width: 140, ellipsis: true,
+      title: "用户", width: 150, ellipsis: true,
       render: (_: any, r: any) => {
         const fi = parseFileInfo(r.info);
         return r.from_owner || fi?.name || "-";
       },
     },
-    {
-      title: "IP", width: 120,
-      render: (_: any, r: any) => {
-        const fi = parseFileInfo(r.info);
-        return fi?.ip || "-";
-      },
-    },
-    {
-      // 方向：type 0=RemoteSend（主控→被控）1=RemoteReceive（被控→主控）
-      title: "类型", width: 150,
-      render: (_: any, r: any) => {
-        const fi = parseFileInfo(r.info);
-        if (!fi || fi.typ < 0) return r.is_file ? "文件" : "文件夹";
-        return fi.typ === 0
-          ? <Tag color="blue">到远程: {fi.peer_id || "-"}</Tag>
-          : <Tag color="cyan">从远程: {fi.peer_id || "-"}</Tag>;
-      },
-    },
-    {
-      title: "数量", width: 70,
-      render: (_: any, r: any) => {
-        const fi = parseFileInfo(r.info);
-        return fi?.num ?? "-";
-      },
-    },
-    {
-      // 文件信息：多文件时名+大小逐行
-      title: "文件信息", ellipsis: true,
-      render: (_: any, r: any) => {
-        const fi = parseFileInfo(r.info);
-        if (!fi) return r.info || "-";
-        if (fi.names.length) {
-          return (
-            <div>
-              {fi.names.map((n, i) => (
-                <div key={i} style={{ display: "flex", gap: 8 }}>
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis" }} title={n}>{n}</span>
-                  <span style={{ color: "#999", flexShrink: 0 }}>{fmtSize(fi.fileSizes[i] || 0)}</span>
-                </div>
-              ))}
-              {fi.num > fi.names.length && <span style={{ color: "#999" }}>…共 {fi.num} 个</span>}
-            </div>
-          );
-        }
-        return `${fi.num} 个文件 · ${fmtSize(fi.totalSize)}`;
-      },
-    },
-    {
-      title: "路径", width: 200, ellipsis: true,
-      render: (_: any, r: any) => {
-        const fi = parseFileInfo(r.info);
-        return fi?.path ? <Tooltip title={fi.path}><span>{fi.path}</span></Tooltip> : "-";
-      },
-    },
-    {
-      title: "uuid", width: 120,
-      render: (_: any, r: any) => {
-        const fi = parseFileInfo(r.info);
-        if (!fi?.uuid) return "-";
-        const short = fi.uuid.length > 12 ? `${fi.uuid.slice(0, 8)}…` : fi.uuid;
-        return <Tooltip title={fi.uuid}><span style={{ fontFamily: "monospace", fontSize: 12 }}>{short}</span></Tooltip>;
-      },
-    },
     { title: "创建时间", dataIndex: "created_at", sorter: __S("created_at"), width: 150, render: fmtTime },
     { title: "操作", width: 70, render: (_: any, r: any) => <Button size="small" onClick={() => setDetail(r)}>详情</Button> },
   ];
+;
 
   const consoleColumns: any[] = [
     { title: "ID", dataIndex: "id", width: 64 },
@@ -316,9 +252,36 @@ export default function LogsPage() {
 
   const columns = tab === "conn" || tab === "alarm" ? connColumns : tab === "file" ? fileColumns : tab === "console" ? consoleColumns : logColumns;
 
-  const detailItems = detail ? Object.entries(detail)
-    .filter(([k]) => !["id"].includes(k))
-    .map(([k, v]) => ({ key: k, label: k, children: typeof v === "object" ? JSON.stringify(v) : String(v ?? "-") })) : [];
+  const FIELD_LABELS: Record<string, string> = {
+    from_peer: "来源设备", from_alias: "来源别名", from_hostname: "来源主机名", from_owner: "归属用户",
+    is_file: "是否文件", created_at: "创建时间", updated_at: "更新时间",
+  };
+  const detailItems = detail ? (() => {
+    const items: { key: string; label: string; children: any }[] = [];
+    // 文件行：info 解析字段置顶（中文标签）
+    if (detail.info) {
+      const fi = parseFileInfo(detail.info);
+      if (fi) {
+        items.push(
+          { key: "d-user", label: "用户", children: fi.name || detail.from_owner || "-" },
+          { key: "d-ip", label: "IP", children: fi.ip || "-" },
+          { key: "d-peer", label: "被控设备", children: fi.peer_id || "-" },
+          { key: "d-dir", label: "类型", children: fi.typ === 0 ? `到远程: ${fi.peer_id}` : fi.typ === 1 ? `从远程: ${fi.peer_id}` : (detail.is_file ? "文件" : "文件夹") },
+          { key: "d-num", label: "数量", children: String(fi.num) },
+          { key: "d-files", label: "文件信息", children: fi.names.length ? fi.names.map((n, i) => `${n} (${fmtSize(fi.fileSizes[i] || 0)})`).join("\n") : `共 ${fi.num} 个 · ${fmtSize(fi.totalSize)}` },
+          { key: "d-path", label: "路径", children: fi.path || "-" },
+          { key: "d-uuid", label: "uuid", children: fi.uuid || "-" },
+          { key: "d-conn", label: "连接 ID", children: fi.conn_id ? String(fi.conn_id) : "-" },
+        );
+      }
+    }
+    // 原始字段（去重 info 本体）
+    for (const [k, v] of Object.entries(detail)) {
+      if (k === "id" || k === "info") continue;
+      items.push({ key: k, label: FIELD_LABELS[k] || k, children: typeof v === "object" ? JSON.stringify(v) : String(v ?? "-") });
+    }
+    return items;
+  })() : [];
 
   return (
     <div>
