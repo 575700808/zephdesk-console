@@ -93,7 +93,7 @@ export default function Logs() {
     { title: t("logs.action"), dataIndex: "action", sorter: __S("action"), width: 80 },
     { title: t("logs.peer"), dataIndex: "peer_id", sorter: __N("peer_id") },
     { title: t("logs.fromPeer"), dataIndex: "from_peer", sorter: __S("from_peer") },
-    { title: t("logs.fromName"), dataIndex: "from_name", sorter: __S("from_name") },
+    { title: t("logs.fromName"), dataIndex: "from_name", sorter: __S("from_name"), render: (v: string, r: any) => v || r.from_owner || "-" },
     { title: t("logs.ip"), dataIndex: "ip", sorter: __S("ip") },
     { title: t("common.type"), dataIndex: "type", sorter: __S("type"), width: 70 },
     { title: t("logs.session"), dataIndex: "session_id", sorter: __S("session_id") },
