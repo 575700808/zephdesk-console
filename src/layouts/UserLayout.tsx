@@ -11,8 +11,13 @@ const { Header, Sider, Content } = Layout;
 export default function UserLayout() {
   const { t } = useI18n();
   const [branding, setBranding] = React.useState<any>(null);
+  const [me, setMe] = React.useState<any>(null);
   React.useEffect(() => {
     fetch("/api/branding").then(r => r.json()).then(j => { if (j && j.code === 0 && j.data) setBranding(j.data); }).catch(() => {});
+    fetch("/api/user/current", { headers: { Authorization: `Bearer ${localStorage.getItem("rd-token") || ""}` } })
+      .then(r => r.json())
+      .then(res => { if (res.code === 0) setMe(res.data); })
+      .catch(() => {});
   }, []);
   const { mode, resolved, setMode } = useThemeMode();
   const dark = resolved === "dark";
@@ -49,6 +54,9 @@ export default function UserLayout() {
         </div>
         <div style={{ flex: 1 }} />
         <Space size={12}>
+          {me?.is_admin && (
+            <Button type="link" onClick={() => navigate("/admin/welcome")}>返回控制台</Button>
+          )}
           <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={dark ? <SunOutlined /> : <MoonOutlined />} onClick={() => setMode(dark ? "light" : "dark")} />
           <Avatar size={28} icon={<UserOutlined />} />
           <Button type="text" style={{ color: dark ? "#fff" : "#141414" }} icon={<LogoutOutlined />} onClick={onLogout}>退出</Button>
