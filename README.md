@@ -4,6 +4,16 @@
 
 # ZephDesk API
 
+> **本仓库为 ZephDesk 管理控制台前端**（React / Umi / antd，中英双语）。
+
+## 功能
+
+- 管理后台：设备（硬件详情/分组/权限分配）、地址簿（标签管理/色板）、用户（角色/分组）、角色权限位、日志、策略、品牌设置、服务器设置
+- 日志中心：连接（主控→被控/时长/风险/处置闭环）、文件（两端路径/方向/文件信息）、告警（处置历史）、控制台操作（敏感操作高亮）、登录（来源/平台/结果）
+- 用户面板：统一登录入口，个人中心（资料编辑/改密码/2FA），我的设备（Web 连接），我的地址簿
+- i18n：简体中文 / English
+- OIDC 回调分流 + is_admin 角色派生桥
+
 <p align="center">
   <a href="https://github.com/575700808/zephdesk-api/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg"/></a>
   <a href="https://github.com/575700808/zephdesk"><img src="https://img.shields.io/badge/series-ZephDesk-6c5ce7.svg"/></a>
